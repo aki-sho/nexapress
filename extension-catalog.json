@@ -38,11 +38,15 @@
     },
     {
       "manifest_url": "https://raw.githubusercontent.com/aki-sho/nexapress-members/main/manifest.json",
-      "download_url": "https://github.com/aki-sho/nexapress-members/releases/download/v1.0.0/nexapress-members-1.0.0.zip"
+      "download_url": "https://github.com/aki-sho/nexapress-members/releases/download/v1.1.0/nexapress-members-1.1.0.zip"
     },
     {
       "manifest_url": "https://raw.githubusercontent.com/aki-sho/nx-ai-assist/main/manifest.json",
       "download_url": "https://github.com/aki-sho/nx-ai-assist/releases/download/v1.0.0/nx-ai-assist-v1.0.0.zip"
+    },
+    {
+      "manifest_url": "https://raw.githubusercontent.com/aki-sho/nexapress-payments/main/manifest.json",
+      "download_url": "https://github.com/aki-sho/nexapress-payments/releases/download/v1.0.0/nexapress-payments-1.0.0.zip"
     }
   ]
 }
