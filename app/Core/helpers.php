@@ -476,12 +476,15 @@ function nx_post_content(
     array $post,
     bool $expand = true
 ): string {
+    $linkTargetOverride = \app\Core\EditorPreview::active()
+        ? '' : (string)($post['link_target_override'] ?? '');
     $content = \app\Core\HtmlSanitizer::sanitize(
         (string)(
             $post['content']
             ?? ''
         ),
-        true
+        true,
+        $linkTargetOverride
     );
     return $expand ? \app\Core\ContentExtension::render($content, $post) : $content;
 }

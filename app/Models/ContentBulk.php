@@ -12,6 +12,24 @@ use Throwable;
 
 final class ContentBulk
 {
+    public const POST_LINK_ACTIONS = [
+        'links_individual' => [
+            'target' => '',
+            'label' => 'リンクごとの設定に従う',
+            'bulk_label' => '本文リンクを個別設定に戻す',
+        ],
+        'links_same_tab' => [
+            'target' => '_self',
+            'label' => 'すべて同じタブで開く',
+            'bulk_label' => '本文リンクをすべて同じタブで開く',
+        ],
+        'links_new_tab' => [
+            'target' => '_blank',
+            'label' => 'すべて新しいタブで開く',
+            'bulk_label' => '本文リンクをすべて新しいタブで開く',
+        ],
+    ];
+
     public static function actions(string $list, bool $trash): array
     {
         $isPage = $list === 'pages';
@@ -21,8 +39,14 @@ final class ContentBulk
         }
 
         $canPublish = $isPage || Permission::can('posts.publish') || Permission::can('posts.publish_own');
-        return ($canPublish ? ['published' => '公開する', 'draft' => '下書きにする'] : [])
+        $actions = ($canPublish ? ['published' => '公開する', 'draft' => '下書きにする'] : [])
             + ($canDelete ? ['trash' => 'ゴミ箱へ移動'] : []);
+        if (!$isPage && (Permission::can('posts.edit_any') || Permission::can('posts.edit_own'))) {
+            foreach (self::POST_LINK_ACTIONS as $action => $setting) {
+                $actions[$action] = $setting['bulk_label'];
+            }
+        }
+        return $actions;
     }
 
     public static function run(string $list, bool $trash, array $input): array
@@ -51,16 +75,17 @@ final class ContentBulk
         }
 
         $isPage = $list === 'pages';
-        $message = count($changed) . '件を' . match ($action) {
-            'published' => '公開しました。',
-            'draft' => '下書きにしました。',
-            'trash' => 'ゴミ箱へ移動しました。',
-            'restore' => $isPage ? '下書きとして復元しました。' : '復元しました。',
+        $message = count($changed) . match ($action) {
+            'published' => '件を公開しました。',
+            'draft' => '件を下書きにしました。',
+            'trash' => '件をゴミ箱へ移動しました。',
+            'restore' => $isPage ? '件を下書きとして復元しました。' : '件を復元しました。',
+            default => '件の本文リンクの開き方を更新しました。',
         };
         $event = ($isPage ? 'page_' : 'post_') . match ($action) {
-            'published', 'draft' => 'saved',
             'trash' => 'trashed',
             'restore' => 'restored',
+            default => 'saved',
         };
         $notified = true;
         foreach ($changed as $id) {
@@ -102,8 +127,11 @@ final class ContentBulk
         $table = Database::table($list);
         $inTrash = $trash ? 'IS NOT NULL' : 'IS NULL';
         $setsStatus = $action === 'published' || $action === 'draft';
+        $linkTarget = self::POST_LINK_ACTIONS[$action]['target'] ?? null;
+        $setsLinkTarget = $linkTarget !== null;
+        $linkTargetColumn = $setsLinkTarget ? ', link_target_override' : '';
         $publishedAt = $isPage ? 'COALESCE(published_at, ?)' : '?';
-        [$update, $parameters] = match ($action) {
+        [$update, $parameters] = $setsLinkTarget ? ['link_target_override = ?', [$linkTarget]] : match ($action) {
             'published' => ["status = 'published', published_at = {$publishedAt}", [date('Y-m-d H:i:s')]],
             'draft' => ["status = 'draft', published_at = NULL", []],
             'trash' => ['deleted_at = NOW()', []],
@@ -115,7 +143,7 @@ final class ContentBulk
         try {
             foreach (array_chunk($ids, 250) as $batch) {
                 $in = implode(', ', array_fill(0, count($batch), '?'));
-                $select = $pdo->prepare("SELECT id, user_id, status FROM {$table}
+                $select = $pdo->prepare("SELECT id, user_id, status{$linkTargetColumn} FROM {$table}
                     WHERE id IN ({$in}) AND deleted_at {$inTrash} ORDER BY id FOR UPDATE");
                 $select->execute($batch);
                 $items = $select->fetchAll();
@@ -125,11 +153,17 @@ final class ContentBulk
 
                 $updates = [];
                 foreach ($items as $item) {
-                    if (!$isPage && !($setsStatus
-                        ? Permission::canPublishPost($item) : Permission::canDeletePost($item))) {
+                    $allowed = $isPage || match (true) {
+                        $setsLinkTarget => Permission::canChangePostLinkTarget($item),
+                        $setsStatus => Permission::canPublishPost($item),
+                        default => Permission::canDeletePost($item),
+                    };
+                    if (!$allowed) {
                         throw new InvalidArgumentException('選択した投稿を操作する権限がありません。');
                     }
-                    if (!$setsStatus || $item['status'] !== $action) {
+                    $alreadySet = $setsLinkTarget ? $item['link_target_override'] === $linkTarget
+                        : ($setsStatus && $item['status'] === $action);
+                    if (!$alreadySet) {
                         $updates[] = (int)$item['id'];
                     }
                 }

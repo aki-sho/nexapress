@@ -163,7 +163,8 @@ class HtmlSanitizer
      */
     public static function sanitize(
         ?string $html,
-        bool $forDisplay = false
+        bool $forDisplay = false,
+        string $linkTargetOverride = ''
     ): string {
         $html = trim((string)$html);
 
@@ -240,7 +241,8 @@ class HtmlSanitizer
             );
         }
 
-        self::sanitizeChildren($root, $forDisplay);
+        $linkTarget = $forDisplay ? self::sanitizeTarget($linkTargetOverride) : null;
+        self::sanitizeChildren($root, $forDisplay, $linkTarget);
 
         /*
          * ラッパー要素の内側だけを返す
@@ -264,7 +266,8 @@ class HtmlSanitizer
      */
     private static function sanitizeChildren(
         \DOMNode $parent,
-        bool $forDisplay
+        bool $forDisplay,
+        ?string $linkTarget
     ): void {
         /*
          * DOMNodeListは変更中に内容が変わるため
@@ -329,7 +332,7 @@ class HtmlSanitizer
                     self::ALLOWED_ATTRIBUTES
                 )
             ) {
-                self::sanitizeChildren($child, $forDisplay);
+                self::sanitizeChildren($child, $forDisplay, $linkTarget);
                 self::unwrapElement($child);
 
                 continue;
@@ -341,7 +344,8 @@ class HtmlSanitizer
             if (
                 !self::sanitizeAttributes(
                     $child,
-                    $tagName
+                    $tagName,
+                    $linkTarget
                 )
             ) {
                 if ($child->parentNode !== null) {
@@ -356,7 +360,7 @@ class HtmlSanitizer
                 self::renderStyleAttributes($child, $tagName);
             }
 
-            self::sanitizeChildren($child, $forDisplay);
+            self::sanitizeChildren($child, $forDisplay, $linkTarget);
             if ($child->hasAttribute('data-nx-column-area') && !$child->hasChildNodes()) {
                 $parent->removeChild($child);
             } elseif ($forDisplay && $tagName === 'div') {
@@ -404,7 +408,8 @@ class HtmlSanitizer
      */
     private static function sanitizeAttributes(
         \DOMElement $element,
-        string $tagName
+        string $tagName,
+        ?string $linkTarget
     ): bool {
         $allowedAttributes = array_merge(
             self::GLOBAL_ATTRIBUTES,
@@ -476,6 +481,10 @@ class HtmlSanitizer
             !$element->hasAttribute('src')
         ) {
             return false;
+        }
+
+        if ($linkTarget !== null && $tagName === 'a' && $element->hasAttribute('href')) {
+            $element->setAttribute('target', $linkTarget);
         }
 
         /*

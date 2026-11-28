@@ -1,6 +1,7 @@
 <?php
 
 use app\Core\ArticleContent;
+use app\Core\HtmlSanitizer;
 
 require __DIR__ . '/../app/Core/ArticleContent.php';
 require __DIR__ . '/../app/Core/HtmlSanitizer.php';
@@ -53,4 +54,16 @@ $check(ArticleContent::characterCount('<p>本文</p><!-- comment --><script>aler
     'Comments or executable content were counted as article text.');
 $check(ArticleContent::characterCount('<p><br></p><img src="/a.webp" alt="対象外">') === 0, 'An image-only or empty body has a nonzero text count.');
 
-echo "Article content checks passed (including character counts).\n";
+$links = '<p><a href="/guide" target="_self">案内</a>'
+    . '<a class="nx-article-button" href="/details" target="_blank" rel="nofollow noopener noreferrer">詳細</a>'
+    . '<a rel="nofollow">リンク先なし</a></p>';
+$check(HtmlSanitizer::sanitize($links, true) === $links, 'Individual link targets were not retained.');
+$check(substr_count(HtmlSanitizer::sanitize($links, true, '_self'), 'target="_self"') === 2,
+    'The same-tab setting did not apply to both links.');
+$blankLinks = HtmlSanitizer::sanitize($links, true, '_blank');
+$check(substr_count($blankLinks, 'target="_blank"') === 2 && substr_count($blankLinks, 'noopener noreferrer') === 2
+    && str_contains($blankLinks, 'nofollow noopener noreferrer'), 'New-tab links lost their safe attributes or existing link relations.');
+$check(HtmlSanitizer::sanitize($links, false, '_blank') === $links
+    && HtmlSanitizer::sanitize($links, true, '_parent') === $links, 'A link override affected saving or accepted an unsupported target.');
+
+echo "Article content checks passed (including character counts and link targets).\n";

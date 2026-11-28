@@ -1,6 +1,8 @@
 <?php
 
 use app\Core\Csrf;
+use app\Core\Permission;
+use app\Models\ContentBulk;
 
 $title = '投稿一覧';
 
@@ -514,12 +516,14 @@ $postExcerpt = static function (
         </div>
     <?php else: ?>
         <?php
-        $bulkActions = \app\Models\ContentBulk::actions('posts', $isTrash);
+        $bulkActions = ContentBulk::actions('posts', $isTrash);
+        $linkActions = ContentBulk::POST_LINK_ACTIONS;
+        $linkLabels = array_column($linkActions, 'label', 'target');
         $bulkSelectable = [];
         if ($bulkActions) {
             foreach ($posts as $row) {
-                if (\app\Core\Permission::canDeletePost($row)
-                    || (!$isTrash && \app\Core\Permission::canPublishPost($row))) {
+                if (Permission::canDeletePost($row)
+                    || (!$isTrash && (Permission::canPublishPost($row) || Permission::canChangePostLinkTarget($row)))) {
                     $bulkSelectable[(int)$row['id']] = true;
                 }
             }
@@ -557,6 +561,9 @@ $postExcerpt = static function (
                         ?>
 
                         <th scope="col" class="content-character-count" title="HTMLタグ・属性を除いた本文の文字数（空白・改行を含む）">文字数</th>
+                        <?php if (!$isTrash): ?>
+                            <th scope="col">本文リンクの開き方</th>
+                        <?php endif; ?>
                         <th class="post-actions-column">
                             操作
                         </th>
@@ -751,8 +758,28 @@ $postExcerpt = static function (
                                 ) ?>
                             </td>
 
-                            <!-- 操作 -->
                             <td class="content-character-count" data-content-character-count><?= number_format(\app\Core\ArticleContent::characterCount((string)($post['content'] ?? ''))) ?></td>
+                            <?php if (!$isTrash): ?>
+                                <?php $linkTarget = (string)($post['link_target_override'] ?? ''); ?>
+                                <td>
+                                    <?php if (Permission::canChangePostLinkTarget($post)): ?>
+                                        <form class="post-link-opening" method="post" action="<?= e($bulkActionUrl) ?>">
+                                            <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
+                                            <input type="hidden" name="selected_ids[]" value="<?= $postId ?>">
+                                            <select name="bulk_action" aria-label="<?= e((string)$post['title'] . 'の本文リンクの開き方') ?>">
+                                                <?php foreach ($linkActions as $action => $setting): ?>
+                                                    <option value="<?= e($action) ?>" <?= $linkTarget === $setting['target'] ? 'selected' : '' ?>><?= e($setting['label']) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <input type="hidden" name="selection_complete" value="1">
+                                            <button type="submit" class="button secondary small">適用</button>
+                                        </form>
+                                    <?php else: ?>
+                                        <?= e($linkLabels[$linkTarget] ?? $linkLabels['']) ?>
+                                    <?php endif; ?>
+                                </td>
+                            <?php endif; ?>
+                            <!-- 操作 -->
                             <td>
                                 <?php if ($isTrash): ?>
                                     <div class="post-row-actions">

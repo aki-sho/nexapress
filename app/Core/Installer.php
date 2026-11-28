@@ -280,6 +280,7 @@ class Installer
                 excerpt TEXT NULL,
 
                 content MEDIUMTEXT NOT NULL,
+                link_target_override VARCHAR(6) NOT NULL DEFAULT '',
 
                 status VARCHAR(20) NOT NULL
                     DEFAULT 'draft',

@@ -444,6 +444,12 @@ class Permission
         return self::hasPostPermission($post, 'posts.publish', 'posts.publish_own');
     }
 
+    public static function canChangePostLinkTarget(array $post): bool
+    {
+        return self::hasPostPermission($post, 'posts.edit_any', 'posts.edit_own')
+            && (($post['status'] ?? 'draft') !== 'published' || self::canPublishPost($post));
+    }
+
     public static function canDeletePost(array $post): bool
     {
         return self::hasPostPermission($post, 'posts.delete_any', 'posts.delete_own');
