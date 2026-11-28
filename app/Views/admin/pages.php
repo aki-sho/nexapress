@@ -33,6 +33,9 @@ $listQuery = $listParameters ? '?' . http_build_query($listParameters) : '';
         }
         ?>
         <th scope="col" class="content-character-count" title="HTMLタグ・属性を除いた本文の文字数（空白・改行を含む）">文字数</th>
+        <?php if (!$trash): ?>
+            <th scope="col">本文リンクの開き方</th>
+        <?php endif; ?>
         <th scope="col">操作</th>
     </tr></thead><tbody>
     <?php foreach ($pages as $page): ?><tr>
@@ -53,6 +56,13 @@ $listQuery = $listParameters ? '?' . http_build_query($listParameters) : '';
             </td>
         <?php endif; ?>
         <td class="content-character-count" data-content-character-count><?= number_format(\app\Core\ArticleContent::characterCount((string)($page['content'] ?? ''))) ?></td>
+        <?php if (!$trash): ?>
+            <?php
+            $linkOpeningItem = $page;
+            $canChangeLinkOpening = true;
+            require __DIR__ . '/content-link-opening.php';
+            ?>
+        <?php endif; ?>
         <td><div class="core-actions">
         <?php if (!$trash): ?>
             <a href="<?= e(url('admin/pages/edit/' . $page['id'])) ?>">編集</a>

@@ -517,8 +517,6 @@ $postExcerpt = static function (
     <?php else: ?>
         <?php
         $bulkActions = ContentBulk::actions('posts', $isTrash);
-        $linkActions = ContentBulk::POST_LINK_ACTIONS;
-        $linkLabels = array_column($linkActions, 'label', 'target');
         $bulkSelectable = [];
         if ($bulkActions) {
             foreach ($posts as $row) {
@@ -760,24 +758,11 @@ $postExcerpt = static function (
 
                             <td class="content-character-count" data-content-character-count><?= number_format(\app\Core\ArticleContent::characterCount((string)($post['content'] ?? ''))) ?></td>
                             <?php if (!$isTrash): ?>
-                                <?php $linkTarget = (string)($post['link_target_override'] ?? ''); ?>
-                                <td>
-                                    <?php if (Permission::canChangePostLinkTarget($post)): ?>
-                                        <form class="post-link-opening" method="post" action="<?= e($bulkActionUrl) ?>">
-                                            <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
-                                            <input type="hidden" name="selected_ids[]" value="<?= $postId ?>">
-                                            <select name="bulk_action" aria-label="<?= e((string)$post['title'] . 'の本文リンクの開き方') ?>">
-                                                <?php foreach ($linkActions as $action => $setting): ?>
-                                                    <option value="<?= e($action) ?>" <?= $linkTarget === $setting['target'] ? 'selected' : '' ?>><?= e($setting['label']) ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                            <input type="hidden" name="selection_complete" value="1">
-                                            <button type="submit" class="button secondary small">適用</button>
-                                        </form>
-                                    <?php else: ?>
-                                        <?= e($linkLabels[$linkTarget] ?? $linkLabels['']) ?>
-                                    <?php endif; ?>
-                                </td>
+                                <?php
+                                $linkOpeningItem = $post;
+                                $canChangeLinkOpening = Permission::canChangePostLinkTarget($post);
+                                require __DIR__ . '/content-link-opening.php';
+                                ?>
                             <?php endif; ?>
                             <!-- 操作 -->
                             <td>

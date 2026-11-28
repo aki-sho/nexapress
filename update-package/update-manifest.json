@@ -1,6 +1,6 @@
 {
   "name": "NexaPress",
-  "version": "2.44.0",
+  "version": "2.45.0",
   "minimum_nexapress": "2.2.0",
   "minimum_php": "8.0.0",
   "package_directory": "package"

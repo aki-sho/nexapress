@@ -379,6 +379,7 @@ class Installer
                 title VARCHAR(255) NOT NULL,
                 slug VARCHAR(255) NOT NULL UNIQUE,
                 content MEDIUMTEXT NOT NULL,
+                link_target_override VARCHAR(6) NOT NULL DEFAULT '',
                 status VARCHAR(20) NOT NULL
                     DEFAULT 'draft',
                 user_id INT NOT NULL,

@@ -12,7 +12,7 @@ use Throwable;
 
 final class ContentBulk
 {
-    public const POST_LINK_ACTIONS = [
+    public const LINK_ACTIONS = [
         'links_individual' => [
             'target' => '',
             'label' => 'リンクごとの設定に従う',
@@ -41,8 +41,8 @@ final class ContentBulk
         $canPublish = $isPage || Permission::can('posts.publish') || Permission::can('posts.publish_own');
         $actions = ($canPublish ? ['published' => '公開する', 'draft' => '下書きにする'] : [])
             + ($canDelete ? ['trash' => 'ゴミ箱へ移動'] : []);
-        if (!$isPage && (Permission::can('posts.edit_any') || Permission::can('posts.edit_own'))) {
-            foreach (self::POST_LINK_ACTIONS as $action => $setting) {
+        if ($isPage || Permission::can('posts.edit_any') || Permission::can('posts.edit_own')) {
+            foreach (self::LINK_ACTIONS as $action => $setting) {
                 $actions[$action] = $setting['bulk_label'];
             }
         }
@@ -127,7 +127,7 @@ final class ContentBulk
         $table = Database::table($list);
         $inTrash = $trash ? 'IS NOT NULL' : 'IS NULL';
         $setsStatus = $action === 'published' || $action === 'draft';
-        $linkTarget = self::POST_LINK_ACTIONS[$action]['target'] ?? null;
+        $linkTarget = self::LINK_ACTIONS[$action]['target'] ?? null;
         $setsLinkTarget = $linkTarget !== null;
         $linkTargetColumn = $setsLinkTarget ? ', link_target_override' : '';
         $publishedAt = $isPage ? 'COALESCE(published_at, ?)' : '?';

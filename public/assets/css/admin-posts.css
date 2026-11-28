@@ -823,18 +823,6 @@
     margin: 0;
 }
 
-.post-link-opening {
-    display: grid;
-    justify-items: start;
-    gap: 6px;
-}
-
-.post-link-opening select {
-    width: 100%;
-    padding: 4px 6px;
-    font-size: .875rem;
-}
-
 .post-row-actions .button {
     margin: 0;
     white-space: nowrap;
